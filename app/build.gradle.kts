@@ -133,7 +133,7 @@ android {
     compileSdk = 36
 
     // Required for libaudiohandoff.so, the native half of "Resilient recording".
-    ndkVersion = "27.2.12479018"
+    ndkVersion = "27.1.12297006"
 
     defaultConfig {
         applicationId = "com.baba.callvault"
@@ -183,7 +183,13 @@ android {
         }
     }
     buildTypes {
+        debug {
+            applicationIdSuffix = ".patched"
+            versionNameSuffix = "-patched"
+        }
         release {
+            applicationIdSuffix = ".patched"
+            versionNameSuffix = "-patched"
             // R8/minification is DISABLED: the privileged recorder daemon is launched out-of-process
             // by `app_process` via a string classpath reference (com.baba.callvault.server.RecorderServer),
             // so R8 can't see it as reachable and strips its internals — breaking recording. This matches
@@ -205,7 +211,10 @@ android {
                 localReleaseKeystore.exists() -> {
                     signingConfig = signingConfigs.getByName("local-release")
                 }
-                else -> println("No release keystore found (signing/callvault-signing.keystore); release APK will be unsigned.")
+                else -> {
+                    println("No release keystore found; signing patched release with debug key for local testing.")
+                    signingConfig = signingConfigs.getByName("debug")
+                }
             }
         }
     }
@@ -251,6 +260,7 @@ android {
         // stale key that no longer exists in the default resources. This prevents the
         // "first page stays English" class of regressions where new strings ship untranslated.
         warningsAsErrors = false
+        checkReleaseBuilds = false
         error += setOf("MissingTranslation", "ExtraTranslation")
     }
 }

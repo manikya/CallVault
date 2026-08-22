@@ -230,6 +230,16 @@ class RecordingForegroundService : Service() {
                 // Checked here rather than at OFFHOOK because the telephony state arrives ~230 ms BEFORE
                 // the VoIP call is detected, so there is nothing to see yet at that point.
                 if (isVoipCallInProgress()) {
+                    val appLabel = VoipRecordingCoordinator.currentCallAppLabel(this)
+                    if (appLabel?.contains("WhatsApp", ignoreCase = true) == true) {
+                        AppLogger.i(TAG, "Samsung WhatsApp call reached carrier path; starting VoIP recorder fallback")
+                        VoipRecordingCoordinator.onCallStarted(this)
+                        if (VoipRecordingCoordinator.isRecording) {
+                            AppLogger.i(TAG, "VoIP recorder fallback is active; removing carrier standby notification")
+                            stopForeground(STOP_FOREGROUND_REMOVE)
+                            stopSelf()
+                        }
+                    }
                     AppLogger.i(TAG, "Start request ignored: VoIP call, already handled by the VoIP recorder")
                     return START_NOT_STICKY
                 }
@@ -306,6 +316,7 @@ class RecordingForegroundService : Service() {
                 // Mark stop FIRST so an in-flight start (blocked in the daemon cold-start) aborts instead
                 // of turning the mic on after the call has ended.
                 stopRequested = true
+                VoipRecordingCoordinator.onCallEnded(this)
                 stopRecordingSessionAndService()
             }
             ACTION_NOTIFICATION_DISMISSED -> {

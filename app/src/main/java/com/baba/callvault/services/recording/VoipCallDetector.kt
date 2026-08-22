@@ -132,8 +132,13 @@ class VoipCallDetector(private val context: Context) {
             // [VoipTelephonyGate]. Deliberately NOT marking callActive: we believe no app call is up,
             // so a later mode event is free to reconsider once the phone call is over.
             if (!VoipTelephonyGate.mayStartNow(context)) {
-                AppLogger.i(TAG, "mode=IN_COMMUNICATION but a carrier call is in progress — not an app call")
-                return
+                val appLabel = VoipRecordingCoordinator.currentCallAppLabel(context)
+                val isKnownVoipApp = appLabel?.contains("WhatsApp", ignoreCase = true) == true
+                if (!isKnownVoipApp) {
+                    AppLogger.i(TAG, "mode=IN_COMMUNICATION but a carrier call is in progress — not an app call")
+                    return
+                }
+                AppLogger.i(TAG, "Telephony is OFFHOOK, but audio owner is $appLabel; allowing VoIP capture")
             }
             handler.removeCallbacks(endCallRunnable)
             callActive = true
